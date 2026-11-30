@@ -10,33 +10,41 @@
 
 set -eo pipefail
 
-# --- Sudo guard -----------------------------------------------------------
+# --- Sudo guard ------------------------------------------------------------
 if [ "$EUID" -ne 0 ]; then
     echo "Error: this script must be run as root."
     echo "Try: sudo bash $0 $*"
     exit 1
 fi
 
-# --- function -----------------------------------------------------------
+# --- function --------------------------------------------------------------
 create_user() {
     local username="$1"
     local group="$2"
     local fullname="$3"
 
+    # --- Check required arguments ------------------------------------------
+    #    if [ -z "$username" ] || [ -z "$group" ] || [ -z "$fullname" ]; then
+    #    echo "Error: Missing required arguments for create_user."
+    #    echo "Usage: create_user <username> <group> <fullname>"
+    #    return 1
+    #    fi
+
+    # --- DRY-RUN Only simulate user creation ------------------------------
     if [ "$DRY_RUN" = true ]; then
-        echo "Dry run: would create user '$username' in group '$group' with full name '$fullname' with temp password."
+        echo "[dry-run] Dry run: would create user '$username' in group '$group' with full name '$fullname' with temp password."
         return 0
     fi
 
 
-    # --- Guard: target group must exist ---------------------------------------
+    # --- Guard: target group must exist / Check if group exists-------------
     if ! getent group "$group" >/dev/null 2>&1; then
         echo "Error: group '$group' does not exist for user '$username'."
         echo "Hint: getent group | cut -d: -f1   to list available groups."
         return 1
     fi
 
-    # --- Guard: skip if user already exists -----------------------------------
+    # --- Guard: skip if user already exists / Skip existing user -----------
     if getent passwd "$username" >/dev/null 2>&1; then
         echo "Skip: user '$username' already exists."
         return 0
@@ -54,11 +62,8 @@ chage -d 0 "$username"
 echo "Created $username in group $group with temp password (must change on first login)."
 #create_user "$username" "$group" "$fullname"
 
-#    if [ -z "$username" ] || [ -z "$group" ] || [ -z "$fullname" ]; then
-#        echo "Error: Missing required arguments for create_user."
-#        echo "Usage: create_user <username> <group> <fullname>"
-#        return 1
-#    fi
+
+} # super important to have the closing brace here, otherwise the script will fail to run.
 
 # --- Constants ------------------------------------------------------------
 TEMP_PASSWORD="ChangeMe123!"
@@ -67,12 +72,12 @@ TEMP_PASSWORD="ChangeMe123!"
 #        return 1
 #    fi
 
-} # super important to have the closing brace here, otherwise the script will fail to run.
 
-# --- Argument parsing ------------------------------------------------------------
+
+# --- Argument parsing ------------------------------------------------------
 DRY_RUN=false
 
-# --- The CSV reader (small version)------------------------------------------------------
+# --- The CSV reader (small version)-----------------------------------------
 #CSV_FILE=""
 ## Naïve mode dispatch. The Argument Parsing and Dry-Run page replaces
 ## this with a proper while/case/shift loop that handles flags in any order.
@@ -80,7 +85,7 @@ DRY_RUN=false
 #    CSV_FILE="$2"
 #fi
 
-# --- The CSV reader new version------------------------------------------------------
+# --- The CSV reader new version---------------------------------------------
 CSV_FILE=""
 
 while [[ $# -gt 0 ]]; do
