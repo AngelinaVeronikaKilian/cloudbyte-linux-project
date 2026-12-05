@@ -35,7 +35,9 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --preview)
             PREVIEW=true
-            shift
+            #avk note: shift darf hier nicht stehen
+            #wenn das hier steht, wird das argument nicht weitergegeben, sondern nur die variable gesetzt
+            #dann gibt es keine preview ausgabe wenn hier shift steht. 
             ;;
         -h|--help)
             grep '^# Purpose:' "$0" | sed 's/# Purpose: //'

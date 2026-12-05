@@ -1,0 +1,74 @@
+CloudByte differences log: local VM vs EC2 deployment
+Author: AVKilian + ChatGPT
+Drafted: 2026-12-05
+
+1. DEFAULT USER
+
+Observation: The default login user on EC2 is ec2-user, with home directory
+/home/ec2-user. On the local VM the equivalent was vagrant (/home/vagrant) on
+Vagrant, or your Mac username on Lima.
+
+Implication: Every absolute path in the cron entries now begins /home/ec2-user/...
+instead of /vagrant/... or /host/.... Any script or scheduled job that hard-coded
+the old mount path has to be re-pathed for the host it runs on. The onboarded users
+(alice, bob, and the rest) are unaffected, because onboard-user.sh creates them
+independently of whoever the default login user happens to be.
+
+2. HOME DIRECTORY
+
+Observation 'pwd': On EC2, the default user's home directory is /home/ec2-user. On the local Vagrant VM, it was /home/vagrant.
+
+Implication: All scripts and cron entries that use absolute paths under the home directory must be updated to use /home/ec2-user/... on EC2. Scripts that still reference /home/vagrant/... will not work correctly unless their paths are adjusted. 
+Like in crontab -1 instead of 
+#0 2 * * * /home/vagrant/backup-shared.sh >> /var/log/cloudbyte-backup.log 2>&1 
+it would be 
+#0 2 * * * /home/ec2-user/cloud-course/linux-project/scripts/backup-shared.sh >> /var/log/cloudbyte-backup.log 2>&1 
+
+3. NO SHARED MOUNT
+
+Observation 'df -h': The EC2 instance has no shared mount connecting it directly to the host machine. The root filesystem is an EBS-backed volume mounted at /.
+
+Implication: Files must be transferred from the host to EC2 using SCP instead of relying on the shared Vagrant folder. scp provides an explicit file transfer method, but files are no longer automatically accessible through a shared directory.
+example, like a copy in /tmp/ to get it in EC2:
+#scp docs/server-setup-log.txt cloudbyte-ec2:/shared/company-docs/
+#scp docs/server-setup-log.txt cloudbyte-ec2:/tmp/
+#ssh cloudbyte-ec2
+#sudo mv /tmp/server-setup-log.txt /shared/company-docs/
+#sudo chown root:admins /shared/company-docs/server-setup-log.txt
+#sudo chmod 664 /shared/company-docs/server-setup-log.txt
+#permissions-test-report.md
+#scp docs/permissions-test-report.md cloudbyte-ec2:/shared/company-docs/
+#scp docs/permissions-test-report.md cloudbyte-ec2:/tmp/
+#ssh cloudbyte-ec2
+#sudo mv /tmp/permissions-test-report.md /shared/company-docs/
+#sudo chown root:admins /shared/company-docs/permissions-test-report.md
+#sudo chmod 664 /shared/company-docs/permissions-test-report.md
+Deploying Docs with Scp page: scp into /tmp/, then sudo mv into place and settle the ownership and mode. 
+
+4. TIME ZONE
+
+Observation 'timedatectl': The EC2 instance uses UTC (Coordinated Universal Time), whereas the local system in Germany uses Central European Time (CET) during winter.
+
+Implication: Cron schedules must account for the UTC time zone. A cron entry scheduled for 02:00 UTC runs at 03:00 in Germany during winter and 04:00 during summer time. Backup schedules must therefore be adjusted if they are intended to run at specific local times.
+
+5. CRONIE DEFAULT STATE
+
+Observation 'dnf list installed cronie': The cronie package is installed on the EC2 instance. The installed version is 1.5.7. 
+The crond service was enabled and running on the local VM. The EC2 instance also has the cronie package installed. Did I install it there, I can't remember. Need to check that, I think I had to install cronie on EC2. 
+
+Implication: Cron jobs can be configured using cronie on EC2. However, a minimal Amazon Linux installation should not be assumed to include every required package or service. Package installation and service configuration must be checked when preparing a fresh instance. Yeah, to think about it.. the cron package is available in both environments, so existing cron configurations can be transferred with minimal changes. However, the service status and configuration should always be checked on a fresh instance instead of assuming that every system has cron running by default.
+
+6. KERNEL VERSION
+
+Observation: The local Vagrant VM runs kernel version 6.1.155, while the EC2 instance runs kernel version 6.18.62. Both systems use Amazon Linux 2023, but they have different kernel versions and update levels. Not so interessting in first glance, but who knows.. 
+The minor version is rarely a real difference between the local AL2023 and the EC2 AL2023, and nothing in the deployment depended on it. Recording it adds noise, not signal.
+
+Implication: Kernel-dependent scripts, drivers, and system configurations may behave differently between the two environments. Software compatibility should be checked when moving workloads from the local VM to EC2.
+
+7. NETWORK CONFIGURATION
+
+Observation: The local Vagrant VM uses the network interface enp0s3 with the private IP address 10.0.2.15. The EC2 instance uses the interface ens5 with the private IP address 172.31.35.55.
+
+Implication: Network configurations and IP-dependent settings must be adapted when deploying to EC2. Scripts and services should not rely on hard-coded local VM IP addresses because EC2 uses its own virtual network and private IP addressing.
+
+
