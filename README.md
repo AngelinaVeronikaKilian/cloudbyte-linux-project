@@ -161,4 +161,9 @@ Files added this section:
 - `verify-ec2.sh`: runs on EC2, checks the whole deployment from scratch.
 - `data/cloudbyte-users.csv`: the twelve-staffer production roster.
 - `docs/differences-log.txt`: local-VM-versus-EC2 reflection.
-    
+
+- `scripts/deploy-to-ec2.sh`: optional host-side helper that re-syncs scripts,
+  data, and the verifier to EC2 in one command. (Bonus)
+  
+
+
