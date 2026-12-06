@@ -1,7 +1,7 @@
 #!/bin/bash
-#
 # deploy-to-ec2.sh - CloudByte Solutions
 # Author: AVKilian
+# Created: 2026-12-04
 # Purpose: Deploy scripts, data and verifier to AWS EC2.
 # Usage: bash scripts/deploy-to-ec2.sh [--help] [--dry-run]
 #
