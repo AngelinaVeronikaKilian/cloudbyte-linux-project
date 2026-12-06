@@ -5,7 +5,7 @@
 # Created: 2026-12-05
 # Purpose: Analyse application logs and generate a report.
 # Usage: sudo bash analyse-logs.sh
-#
+# Bonus: Filtering by Level (INFO, WARN, ERROR, CRITICAL)
 
 set -eo pipefail
 
@@ -76,8 +76,6 @@ filter_logs() {
 #    grep '\[CRITICAL\]' "$LOG_FILE" || echo "(none)"
 
 #} | tee "$REPORT_FILE"
-
-
 
 
 ## === Bonus: New Main Part ===
