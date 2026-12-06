@@ -174,4 +174,4 @@ levels spread across the day. `analyse-logs.sh` summarises it into a timestamped
 report under `/logs/reports/`: counts by severity, the busiest hour, and every
 CRITICAL entry, using a `sort | uniq -c | sort -rn` pipeline. Scheduled the
 analysis hourly via cron, and added `verify-logs.sh` to check the lot.
-
+Bonus in `analyse-logs.sh`: Filtering by Level (INFO, WARN, ERROR, CRITICAL). 
